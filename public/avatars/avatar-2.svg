@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="Illustrated portrait avatar">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e2ebf2"/>
+      <stop offset="100%" stop-color="#c9d9e8"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="320" fill="url(#bg2)"/>
+  <circle cx="62" cy="72" r="48" fill="#1e3a5f" opacity="0.1"/>
+  <path d="M52 320c8-68 50-104 108-104s100 36 108 104H52Z" fill="#9e0f17"/>
+  <circle cx="160" cy="134" r="52" fill="#f1c27d"/>
+  <path d="M104 134c0-42 25-70 56-70s56 28 56 70c-6-22-24-36-56-36s-50 14-56 36Z" fill="#3a281d"/>
+  <rect x="122" y="124" width="32" height="22" rx="6" fill="none" stroke="#1e293b" stroke-width="4"/>
+  <rect x="166" y="124" width="32" height="22" rx="6" fill="none" stroke="#1e293b" stroke-width="4"/>
+  <line x1="154" y1="135" x2="166" y2="135" stroke="#1e293b" stroke-width="4"/>
+  <circle cx="138" cy="135" r="4" fill="#1b1b1b"/>
+  <circle cx="182" cy="135" r="4" fill="#1b1b1b"/>
+  <path d="M145 160c9 8 21 8 30 0" fill="none" stroke="#8a5a36" stroke-width="4" stroke-linecap="round"/>
+</svg>

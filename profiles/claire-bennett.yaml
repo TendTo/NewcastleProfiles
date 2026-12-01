@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/TendTo/NewcastleProfiles/refs/heads/main/profiles/schema.json
+name: "Claire Bennett"
+research_groups: "Interdisciplinary Computing and Complex BioSystems (ICOS)"
+school: "School of Computing"
+cohort: 2025
+location:
+  building: "Urban Sciences Building"
+  floor: 3
+email: "c.bennett@newcastle.ac.uk"
+portfolio: "https://clairebennett.example.ac.uk/portfolio"
+topic: "Tactile Audio Interfaces for Visually Impaired Museum Visitors"
+research_interests:
+  - "Accessibility"
+  - "Physical Computing"
+  - "Participatory Design"
+  - "Sound Studies"
+personal_interests:
+  - "Field Recording"
+  - "Pottery"
+bio: |
+  Claire designs open-hardware tactile exhibits and spatial audio guides in partnership with North East cultural heritage venues.

@@ -1,0 +1,202 @@
+{
+  "$schema": "http://json-schema.org/draft-06/schema#",
+  "$ref": "#/definitions/Profile",
+  "definitions": {
+    "Profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "pronouns": {
+          "type": "string"
+        },
+        "research_groups": {
+          "oneOf": [
+            {
+              "type": ["array"],
+              "items": {
+                "type": "string",
+                "enum": [
+                  "Advanced Model-Based Engineering and Reasoning (AMBER)",
+                  "Artificial Intelligence",
+                  "Computational Medicine",
+                  "Education Practice in Computing (EPIC)",
+                  "Intelligent Systems",
+                  "Interdisciplinary Computing and Complex BioSystems (ICOS)",
+                  "Northern Visualization and Visual Analytics",
+                  "Open Lab",
+                  "The Quantum Group",
+                  "Scalable Computing",
+                  "Secure and Resilient Systems (SRS)"
+                ]
+              }
+            },
+            {
+              "type": "string",
+              "enum": [
+                "Advanced Model-Based Engineering and Reasoning (AMBER)",
+                "Artificial Intelligence",
+                "Computational Medicine",
+                "Education Practice in Computing (EPIC)",
+                "Intelligent Systems",
+                "Interdisciplinary Computing and Complex BioSystems (ICOS)",
+                "Northern Visualization and Visual Analytics",
+                "Open Lab",
+                "The Quantum Group",
+                "Scalable Computing",
+                "Secure and Resilient Systems (SRS)"
+              ]
+            }
+          ]
+        },
+        "school": {
+          "type": "string"
+        },
+        "cohort": {
+          "type": "integer"
+        },
+        "location": {
+          "$ref": "#/definitions/Location"
+        },
+        "email": {
+          "type": "string"
+        },
+        "website": {
+          "type": "string",
+          "format": "uri",
+          "qt-uri-protocols": ["https"]
+        },
+        "portfolio": {
+          "type": "string",
+          "format": "uri",
+          "qt-uri-protocols": ["https"]
+        },
+        "cv": {
+          "type": "string",
+          "format": "uri",
+          "qt-uri-protocols": ["https"],
+          "qt-uri-extensions": [".pdf"]
+        },
+        "profile_picture": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "supervisors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "research_interests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "personal_interests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "bio": {
+          "type": "string"
+        },
+        "publications": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Publication"
+          }
+        },
+        "orcid": {
+          "type": "string",
+          "pattern": "\\d{4}-\\d{4}-\\d{4}-\\d{4}"
+        },
+        "github": {
+          "type": "string"
+        },
+        "scholar": {
+          "type": "string"
+        },
+        "linkedin": {
+          "type": "string"
+        },
+        "ithchio": {
+          "type": "string"
+        },
+        "devpost": {
+          "type": "string"
+        },
+        "twitter": {
+          "type": "string"
+        },
+        "mastodon": {
+          "type": "string"
+        },
+        "facebook": {
+          "type": "string"
+        },
+        "instagram": {
+          "type": "string"
+        },
+        "funding": {
+          "type": "string"
+        }
+      },
+      "required": ["name"],
+      "title": "Profile"
+    },
+    "Publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "authors": {
+          "type": "string"
+        },
+        "venue": {
+          "type": "string"
+        },
+        "year": {
+          "type": "integer"
+        },
+        "doi": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "qt-uri-protocols": ["https"]
+        }
+      },
+      "required": ["authors", "title", "venue", "year"],
+      "title": "Publication"
+    },
+    "Location": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "building": {
+          "type": "string"
+        },
+        "floor": {
+          "type": ["string", "integer"]
+        },
+        "room": {
+          "type": ["string", "integer"]
+        },
+        "desk": {
+          "type": ["string", "integer"]
+        }
+      },
+      "required": ["building"],
+      "title": "Location"
+    }
+  }
+}

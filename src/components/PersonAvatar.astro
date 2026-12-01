@@ -1,0 +1,93 @@
+---
+import { withBase } from '../lib/profiles';
+
+interface Props {
+  name: string;
+  initials: string;
+  avatarHue: number;
+  profilePicture?: string;
+  size?: 'card' | 'hero';
+}
+
+const { name, initials, avatarHue, profilePicture, size = 'card' } = Astro.props;
+const imageSrc = profilePicture ? withBase(profilePicture) : undefined;
+---
+
+{
+  imageSrc ? (
+    <img
+      src={imageSrc}
+      alt={size === 'hero' ? name : ''}
+      class={`person-avatar person-avatar--${size}`}
+      loading={size === 'hero' ? 'eager' : 'lazy'}
+      decoding="async"
+    />
+  ) : (
+    <div
+      class={`person-avatar person-avatar--placeholder person-avatar--${size}`}
+      style={`--avatar-hue: ${avatarHue};`}
+      aria-hidden="true"
+    >
+      <span class="person-avatar__initials">{initials}</span>
+    </div>
+  )
+}
+
+<style>
+  .person-avatar {
+    display: block;
+    inline-size: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+    background-color: var(--bg-subtle);
+  }
+
+  .person-avatar--card {
+    aspect-ratio: 4 / 3;
+    border-block-end: 1px solid var(--border);
+  }
+
+  .person-avatar--hero {
+    aspect-ratio: 1 / 1;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+  }
+
+  .person-avatar--placeholder {
+    display: grid;
+    place-items: center;
+    background: linear-gradient(
+      135deg,
+      hsl(var(--avatar-hue) 34% 91%),
+      hsl(var(--avatar-hue) 28% 83%)
+    );
+    color: hsl(var(--avatar-hue) 42% 22%);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .person-avatar--placeholder {
+      background: linear-gradient(
+        135deg,
+        hsl(var(--avatar-hue) 24% 22%),
+        hsl(var(--avatar-hue) 22% 16%)
+      );
+      color: hsl(var(--avatar-hue) 45% 84%);
+    }
+  }
+
+  .person-avatar__initials {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    user-select: none;
+  }
+
+  .person-avatar--card .person-avatar__initials {
+    font-size: clamp(2.1rem, 4vw, 2.75rem);
+  }
+
+  .person-avatar--hero .person-avatar__initials {
+    font-size: clamp(3rem, 6vw, 4rem);
+  }
+</style>

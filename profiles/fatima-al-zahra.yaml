@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/TendTo/NewcastleProfiles/refs/heads/main/profiles/schema.json
+name: "Fatima Al-Zahra"
+pronouns: "she/her"
+research_groups: [Advanced Model-Based Engineering and Reasoning (AMBER)]
+school: "School of Engineering"
+cohort: 2024
+location:
+  building: "Cassie Building"
+  floor: 2
+  room: "2.18"
+email: "f.al-zahra@newcastle.ac.uk"
+portfolio: "https://fatimaalzahra.example.ac.uk/projects"
+topic: "Urban Flood Resilience Using Blue-Green Infrastructure Digital Twins"
+research_interests:
+  - "Hydroinformatics"
+  - "Climate Resilience"
+  - "Digital Twins"
+  - "Geospatial Modelling"
+bio: |
+  Fatima models extreme rainfall runoff across Tyneside catchments to evaluate nature-based flood mitigation interventions in collaboration with local water authorities.
+publications:
+  - title: "Real-Time Surrogate Modelling of Urban Pluvial Flooding in Tyne & Wear"
+    authors: "Fatima Al-Zahra"
+    venue: "Journal of Hydrology"
+    year: 2026
+funding: "NERC ONE Planet DTP"

@@ -1,0 +1,743 @@
+---
+import { getCollection } from "astro:content";
+import DirectoryControls from "../components/DirectoryControls.astro";
+import PersonCard from "../components/PersonCard.astro";
+import Layout from "../layouts/Layout.astro";
+import { buildDirectorySchema, normalizeProfile, withBase } from "../lib/profiles";
+
+const rawEntries = await getCollection("profiles");
+const profiles = rawEntries
+  .map(normalizeProfile)
+  .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+
+const schema = buildDirectorySchema(profiles);
+
+const clientIndex = {
+  fields: schema.fields,
+  profiles: Object.fromEntries(
+    profiles.map((p) => [
+      p.id,
+      {
+        name: p.name,
+        searchText: p.searchText,
+        fields: Object.fromEntries(
+          Object.entries(p.rawFields).map(([k, f]) => [
+            k,
+            {
+              text: f.text,
+              values: f.values,
+              hasValue: f.hasValue,
+              isNumeric: f.isNumeric,
+              isList: f.isList,
+              numericValue: f.numericValue,
+              count: f.count,
+            },
+          ]),
+        ),
+      },
+    ]),
+  ),
+};
+---
+
+<Layout
+  title="PhD Researchers Directory"
+  description="Opt-in directory of Newcastle University PhD students. Filter and sort researchers across every profile field."
+>
+  <div class="container directory-page">
+    <header class="hero">
+      <div class="hero__copy">
+        <p class="hero__eyebrow">Newcastle University · Doctoral Community</p>
+        <h1 id="main-content" tabindex="-1" class="hero__title">
+          PhD Student Profiles
+        </h1>
+        <p class="hero__lead">
+          An opt-in directory showcasing doctoral researchers across Newcastle University. Filter
+          and sort by any field, or select a researcher to view their full profile.
+        </p>
+      </div>
+
+      <div class="hero__stats" aria-label="Directory summary">
+        <div class="stat-card">
+          <span class="stat-card__value">{profiles.length}</span>
+          <span class="stat-card__label">Researchers</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__value">{schema.researchGroups.length}</span>
+          <span class="stat-card__label">Research Groups</span>
+        </div>
+        <a href={withBase("/join/")} class="btn btn-primary hero__cta">
+          Add your YAML profile
+        </a>
+      </div>
+    </header>
+
+    <DirectoryControls
+      totalCount={profiles.length}
+      fields={schema.fields}
+      researchGroups={schema.researchGroups}
+    />
+
+    <section aria-label="PhD researcher cards" class="directory-results">
+      <div class="people-grid" id="people-grid">
+        {profiles.map((person) => (
+          <PersonCard person={person} />
+        ))}
+      </div>
+
+      <div class="empty-state" id="directory-empty-state" hidden>
+        <h2>No matching researchers</h2>
+        <p>
+          Try broadening your search query, choosing a different YAML field condition, or resetting
+          the active filters.
+        </p>
+        <button type="button" class="btn btn-primary" id="empty-reset-btn">
+          Reset all filters
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script type="application/json" id="profiles-index" set:html={JSON.stringify(clientIndex)} />
+  <script>
+    interface ClientFieldEntry {
+      text: string;
+      values: string[];
+      hasValue: boolean;
+      isNumeric: boolean;
+      isList: boolean;
+      numericValue: number | null;
+      count: number;
+    }
+
+    interface ClientProfile {
+      name: string;
+      searchText: string;
+      fields: Record<string, ClientFieldEntry>;
+    }
+
+    interface ClientFieldSchema {
+      key: string;
+      label: string;
+      isNumeric: boolean;
+      isList: boolean;
+      distinctValues: string[];
+      populatedCount: number;
+    }
+
+    interface ClientIndex {
+      fields: ClientFieldSchema[];
+      profiles: Record<string, ClientProfile>;
+    }
+
+    interface FilterRule {
+      field: string;
+      op: "contains" | "equals" | "exists" | "missing";
+      value: string;
+    }
+
+    const indexEl = document.getElementById("profiles-index");
+    const grid = document.getElementById("people-grid");
+    const searchInput = document.getElementById("directory-search") as HTMLInputElement | null;
+    const sortFieldSelect = document.getElementById("sort-field") as HTMLSelectElement | null;
+    const sortDirBtn = document.getElementById("sort-direction") as HTMLButtonElement | null;
+    const sortDirText = document.getElementById("sort-direction-text");
+    const filterForm = document.getElementById("field-filter-form") as HTMLFormElement | null;
+    const filterFieldSelect = document.getElementById("filter-field") as HTMLSelectElement | null;
+    const filterOpSelect = document.getElementById("filter-operator") as HTMLSelectElement | null;
+    const filterValueWrapper = document.getElementById("filter-value-wrapper");
+    const filterValueInput = document.getElementById("filter-value") as HTMLInputElement | null;
+    const filterSuggestions = document.getElementById("filter-value-suggestions");
+    const activeFiltersContainer = document.getElementById("active-filters");
+    const activeFiltersList = document.getElementById("active-filters-list");
+    const clearFiltersBtn = document.getElementById("clear-filters-btn");
+    const emptyResetBtn = document.getElementById("empty-reset-btn");
+    const emptyState = document.getElementById("directory-empty-state");
+    const resultsSummary = document.getElementById("results-summary");
+    const statusLive = document.getElementById("directory-status");
+    const groupButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>("[data-group-filter]"),
+    );
+
+    if (indexEl && grid) {
+      const data: ClientIndex = JSON.parse(indexEl.textContent || "{}");
+      const fieldMetaMap = new Map(data.fields.map((f) => [f.key, f]));
+      const cardsById = new Map<string, HTMLElement>();
+      for (const el of Array.from(grid.children)) {
+        const card = el as HTMLElement;
+        const id = card.dataset.personId;
+        if (id) cardsById.set(id, card);
+      }
+
+      const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+      const totalCount = cardsById.size;
+
+      let searchQuery = "";
+      let activeGroup = "";
+      let sortField = "name";
+      let sortDir: "asc" | "desc" = "asc";
+      let pinnedRules: FilterRule[] = [];
+      let statusDebounceTimer: number | undefined;
+
+      function updateSuggestionsForField(fieldKey: string) {
+        if (!filterSuggestions) return;
+        const meta = fieldMetaMap.get(fieldKey);
+        filterSuggestions.replaceChildren();
+        if (!meta) return;
+        for (const val of meta.distinctValues) {
+          const opt = document.createElement("option");
+          opt.value = val;
+          filterSuggestions.append(opt);
+        }
+      }
+
+      function syncFilterValueVisibility() {
+        if (!filterOpSelect || !filterValueWrapper || !filterValueInput) return;
+        const needsValue = filterOpSelect.value === "contains" || filterOpSelect.value === "equals";
+        filterValueWrapper.toggleAttribute("hidden", !needsValue);
+        filterValueInput.disabled = !needsValue;
+      }
+
+      function matchesRule(profile: ClientProfile, rule: FilterRule): boolean {
+        const entry = profile.fields[rule.field];
+        const hasValue = Boolean(entry && entry.hasValue);
+
+        if (rule.op === "exists") return hasValue;
+        if (rule.op === "missing") return !hasValue;
+
+        const target = rule.value.trim().toLowerCase();
+        if (!target) return true;
+        if (!entry || !hasValue) return false;
+
+        if (rule.op === "equals") {
+          return (
+            entry.values.some((v) => v.toLowerCase() === target) ||
+            entry.text.toLowerCase() === target
+          );
+        }
+
+        // 'contains'
+        return (
+          entry.text.toLowerCase().includes(target) ||
+          entry.values.some((v) => v.toLowerCase().includes(target))
+        );
+      }
+
+      function getPendingRule(): FilterRule | null {
+        if (!filterFieldSelect || !filterOpSelect || !filterValueInput) return null;
+        const op = filterOpSelect.value as FilterRule["op"];
+        const value = filterValueInput.value.trim();
+        if ((op === "contains" || op === "equals") && !value) {
+          return null;
+        }
+        return {
+          field: filterFieldSelect.value,
+          op,
+          value,
+        };
+      }
+
+      function compareProfiles(idA: string, idB: string): number {
+        const a = data.profiles[idA];
+        const b = data.profiles[idB];
+        if (!a || !b) return 0;
+
+        const fieldA = a.fields[sortField];
+        const fieldB = b.fields[sortField];
+        const hasA = Boolean(fieldA && fieldA.hasValue);
+        const hasB = Boolean(fieldB && fieldB.hasValue);
+
+        // Keep entries missing the sorted field at the end in both directions
+        if (hasA !== hasB) {
+          return hasA ? -1 : 1;
+        }
+
+        const dirMultiplier = sortDir === "asc" ? 1 : -1;
+
+        if (hasA && hasB && fieldA && fieldB) {
+          if (
+            fieldA.isNumeric &&
+            fieldB.isNumeric &&
+            fieldA.numericValue !== null &&
+            fieldB.numericValue !== null
+          ) {
+            if (fieldA.numericValue !== fieldB.numericValue) {
+              return (fieldA.numericValue - fieldB.numericValue) * dirMultiplier;
+            }
+          } else if (fieldA.isList || fieldB.isList) {
+            if (fieldA.count !== fieldB.count) {
+              return (fieldA.count - fieldB.count) * dirMultiplier;
+            }
+            const textCmp = collator.compare(fieldA.text, fieldB.text);
+            if (textCmp !== 0) return textCmp * dirMultiplier;
+          } else {
+            const cmp = collator.compare(fieldA.text, fieldB.text);
+            if (cmp !== 0) return cmp * dirMultiplier;
+          }
+        }
+
+        return collator.compare(a.name, b.name) * (sortField === "name" ? dirMultiplier : 1);
+      }
+
+      function reorderNodes(container: HTMLElement, orderedNodes: HTMLElement[]) {
+        const move = Object.hasOwn(Element.prototype, "moveBefore")
+          ? (node: HTMLElement) =>
+              (
+                container as HTMLElement & { moveBefore: (n: Node, ref: Node | null) => void }
+              ).moveBefore(node, null)
+          : (node: HTMLElement) => container.append(node);
+
+        for (const node of orderedNodes) {
+          move(node);
+        }
+      }
+
+      function applyReorderWithOptionalTransition(
+        orderedNodes: HTMLElement[],
+        applyVisibility: () => void,
+      ) {
+        const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const canAnimate = !prefersReduced && cardsById.size <= 200;
+
+        const update = () => {
+          applyVisibility();
+          reorderNodes(grid!, orderedNodes);
+        };
+
+        const gridWithTransition = grid as HTMLElement & {
+          startViewTransition?: (cb: () => void) => unknown;
+        };
+
+        if (canAnimate && typeof gridWithTransition.startViewTransition === "function") {
+          gridWithTransition.startViewTransition(update);
+        } else if (canAnimate && typeof document.startViewTransition === "function") {
+          document.startViewTransition(update);
+        } else {
+          update();
+        }
+      }
+
+      function renderActiveChips() {
+        if (!activeFiltersContainer || !activeFiltersList) return;
+        activeFiltersList.replaceChildren();
+
+        const hasSearch = searchQuery.trim().length > 0;
+        const hasGroup = activeGroup.length > 0;
+        const hasPinned = pinnedRules.length > 0;
+        const hasAny = hasSearch || hasGroup || hasPinned;
+
+        activeFiltersContainer.toggleAttribute("hidden", !hasAny);
+
+        if (hasSearch) {
+          activeFiltersList.append(
+            createChip(`Search: "${searchQuery.trim()}"`, () => {
+              searchQuery = "";
+              if (searchInput) searchInput.value = "";
+              applyState({ announceImmediate: true });
+            }),
+          );
+        }
+
+        if (hasGroup) {
+          activeFiltersList.append(
+            createChip(`Group: ${activeGroup}`, () => {
+              setActiveGroup("");
+              applyState({ announceImmediate: true });
+            }),
+          );
+        }
+
+        pinnedRules.forEach((rule, idx) => {
+          const label = fieldMetaMap.get(rule.field)?.label || rule.field;
+          const opLabel =
+            rule.op === "exists"
+              ? "is provided"
+              : rule.op === "missing"
+                ? "is not provided"
+                : rule.op === "equals"
+                  ? `= "${rule.value}"`
+                  : `contains "${rule.value}"`;
+
+          activeFiltersList.append(
+            createChip(`${label} ${opLabel}`, () => {
+              pinnedRules.splice(idx, 1);
+              applyState({ announceImmediate: true });
+            }),
+          );
+        });
+      }
+
+      function createChip(text: string, onRemove: () => void): HTMLLIElement {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "active-filter-chip";
+        btn.setAttribute("aria-label", `Remove filter: ${text}`);
+        btn.textContent = `${text} ×`;
+        btn.addEventListener("click", onRemove);
+        li.append(btn);
+        return li;
+      }
+
+      function setActiveGroup(groupName: string) {
+        activeGroup = groupName;
+        for (const btn of groupButtons) {
+          const isMatch = (btn.dataset.groupFilter || "") === groupName;
+          btn.setAttribute("aria-pressed", String(isMatch));
+        }
+      }
+
+      function syncUrlParams() {
+        const params = new URLSearchParams();
+        if (searchQuery.trim()) params.set("q", searchQuery.trim());
+        if (activeGroup) params.set("group", activeGroup);
+        if (sortField !== "name") params.set("sort", sortField);
+        if (sortDir !== "asc") params.set("dir", sortDir);
+        if (pinnedRules.length === 1) {
+          params.set("field", pinnedRules[0].field);
+          params.set("op", pinnedRules[0].op);
+          if (pinnedRules[0].value) params.set("value", pinnedRules[0].value);
+        }
+        const queryString = params.toString();
+        const nextUrl = queryString
+          ? `${window.location.pathname}?${queryString}`
+          : window.location.pathname;
+        window.history.replaceState(null, "", nextUrl);
+      }
+
+      function announceStatus(visibleCount: number, immediate: boolean) {
+        if (!statusLive) return;
+        const sortLabel = fieldMetaMap.get(sortField)?.label || sortField;
+        const dirText = sortDir === "asc" ? "ascending" : "descending";
+        const message = `Showing ${visibleCount} of ${totalCount} researchers, sorted by ${sortLabel} ${dirText}.`;
+
+        window.clearTimeout(statusDebounceTimer);
+        if (immediate) {
+          statusLive.textContent = message;
+        } else {
+          statusDebounceTimer = window.setTimeout(() => {
+            statusLive.textContent = message;
+          }, 350);
+        }
+      }
+
+      function applyState(options: { announceImmediate?: boolean; animate?: boolean } = {}) {
+        const q = searchQuery.trim().toLowerCase();
+        const pendingRule = getPendingRule();
+        const allRules = pendingRule ? [...pinnedRules, pendingRule] : pinnedRules;
+
+        const matchingIds: string[] = [];
+        const hiddenIds: string[] = [];
+
+        for (const id of cardsById.keys()) {
+          const profile = data.profiles[id];
+          if (!profile) continue;
+
+          let visible = true;
+
+          if (q && !profile.searchText.includes(q)) {
+            visible = false;
+          }
+
+          if (visible && activeGroup) {
+            const rg = profile.fields["research_groups"];
+            if (!rg || !rg.values.includes(activeGroup)) {
+              visible = false;
+            }
+          }
+
+          if (visible && allRules.length > 0) {
+            for (const rule of allRules) {
+              if (!matchesRule(profile, rule)) {
+                visible = false;
+                break;
+              }
+            }
+          }
+
+          if (visible) {
+            matchingIds.push(id);
+          } else {
+            hiddenIds.push(id);
+          }
+        }
+
+        matchingIds.sort(compareProfiles);
+        const orderedNodes = [...matchingIds, ...hiddenIds]
+          .map((id) => cardsById.get(id))
+          .filter((node): node is HTMLElement => Boolean(node));
+
+        const updateVisibility = () => {
+          for (const id of matchingIds) {
+            cardsById.get(id)?.removeAttribute("hidden");
+          }
+          for (const id of hiddenIds) {
+            cardsById.get(id)?.setAttribute("hidden", "");
+          }
+        };
+
+        if (options.animate !== false) {
+          applyReorderWithOptionalTransition(orderedNodes, updateVisibility);
+        } else {
+          updateVisibility();
+          reorderNodes(grid!, orderedNodes);
+        }
+
+        if (resultsSummary) {
+          resultsSummary.innerHTML = `Showing <strong>${matchingIds.length}</strong> of <strong>${totalCount}</strong> researchers`;
+        }
+
+        if (emptyState) {
+          emptyState.toggleAttribute("hidden", matchingIds.length > 0);
+        }
+
+        renderActiveChips();
+        syncUrlParams();
+        announceStatus(matchingIds.length, Boolean(options.announceImmediate));
+      }
+
+      function resetAll() {
+        searchQuery = "";
+        if (searchInput) searchInput.value = "";
+        setActiveGroup("");
+        pinnedRules = [];
+        if (filterValueInput) filterValueInput.value = "";
+        if (filterOpSelect) filterOpSelect.value = "contains";
+        syncFilterValueVisibility();
+        sortField = "name";
+        sortDir = "asc";
+        if (sortFieldSelect) sortFieldSelect.value = "name";
+        updateSortDirUi();
+        applyState({ announceImmediate: true });
+      }
+
+      function updateSortDirUi() {
+        if (!sortDirBtn || !sortDirText) return;
+        const isDesc = sortDir === "desc";
+        sortDirBtn.setAttribute("aria-pressed", String(isDesc));
+        sortDirText.textContent = isDesc ? "Desc" : "Asc";
+        sortDirBtn.setAttribute(
+          "aria-label",
+          isDesc
+            ? "Sort order: Descending. Activate to switch to Ascending."
+            : "Sort order: Ascending. Activate to switch to Descending.",
+        );
+      }
+
+      // Initialize from URL params if present
+      const initialParams = new URLSearchParams(window.location.search);
+      if (initialParams.has("q") && searchInput) {
+        searchQuery = initialParams.get("q") || "";
+        searchInput.value = searchQuery;
+      }
+      if (initialParams.has("group")) {
+        setActiveGroup(initialParams.get("group") || "");
+      }
+      if (initialParams.has("sort") && sortFieldSelect) {
+        const requestedSort = initialParams.get("sort") || "name";
+        if (fieldMetaMap.has(requestedSort)) {
+          sortField = requestedSort;
+          sortFieldSelect.value = requestedSort;
+        }
+      }
+      if (initialParams.get("dir") === "desc") {
+        sortDir = "desc";
+        updateSortDirUi();
+      }
+      if (initialParams.has("field")) {
+        const field = initialParams.get("field") || "";
+        const op = (initialParams.get("op") || "contains") as FilterRule["op"];
+        const value = initialParams.get("value") || "";
+        if (fieldMetaMap.has(field)) {
+          pinnedRules.push({ field, op, value });
+        }
+      }
+
+      if (filterFieldSelect) {
+        updateSuggestionsForField(filterFieldSelect.value);
+      }
+      syncFilterValueVisibility();
+      applyState({ announceImmediate: false, animate: false });
+
+      // Event Listeners
+      searchInput?.addEventListener("input", () => {
+        searchQuery = searchInput.value;
+        applyState({ announceImmediate: false });
+      });
+
+      sortFieldSelect?.addEventListener("change", () => {
+        sortField = sortFieldSelect.value;
+        applyState({ announceImmediate: true });
+      });
+
+      sortDirBtn?.addEventListener("click", () => {
+        sortDir = sortDir === "asc" ? "desc" : "asc";
+        updateSortDirUi();
+        applyState({ announceImmediate: true });
+      });
+
+      for (const btn of groupButtons) {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.groupFilter || "";
+          const next = activeGroup === target && target !== "" ? "" : target;
+          setActiveGroup(next);
+          applyState({ announceImmediate: true });
+        });
+      }
+
+      filterFieldSelect?.addEventListener("change", () => {
+        updateSuggestionsForField(filterFieldSelect.value);
+        applyState({ announceImmediate: true });
+      });
+
+      filterOpSelect?.addEventListener("change", () => {
+        syncFilterValueVisibility();
+        applyState({ announceImmediate: true });
+      });
+
+      filterValueInput?.addEventListener("input", () => {
+        applyState({ announceImmediate: false });
+      });
+
+      filterForm?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!filterFieldSelect || !filterOpSelect || !filterValueInput) return;
+        const op = filterOpSelect.value as FilterRule["op"];
+        const value = filterValueInput.value.trim();
+        if ((op === "contains" || op === "equals") && !value) {
+          filterValueInput.focus();
+          return;
+        }
+        pinnedRules.push({
+          field: filterFieldSelect.value,
+          op,
+          value,
+        });
+        filterValueInput.value = "";
+        if (op === "exists" || op === "missing") {
+          filterOpSelect.value = "contains";
+          syncFilterValueVisibility();
+        }
+        applyState({ announceImmediate: true });
+      });
+
+      clearFiltersBtn?.addEventListener("click", resetAll);
+      emptyResetBtn?.addEventListener("click", resetAll);
+    }
+  </script>
+</Layout>
+
+<style>
+  .directory-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding-block: 2rem 3.5rem;
+  }
+
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding-block-end: 1.25rem;
+    border-block-end: 1px solid var(--border);
+  }
+
+  @media (min-width: 56rem) {
+    .hero {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 2rem;
+    }
+  }
+
+  .hero__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-inline-size: 42rem;
+  }
+
+  .hero__eyebrow {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+
+  .hero__title {
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 1.4rem + 2.4vw, 3rem);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .hero__lead {
+    font-size: 1.05rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  .hero__stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .stat-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0.55rem 0.9rem;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 6.25rem;
+  }
+
+  .stat-card__value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-card__label {
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+  }
+
+  .hero__cta {
+    margin-inline-start: auto;
+  }
+
+  .people-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
+    gap: 1.25rem;
+  }
+
+  .empty-state {
+    background-color: var(--surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 3rem 1.5rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .empty-state[hidden] {
+    display: none;
+  }
+
+  .empty-state p {
+    max-inline-size: 32rem;
+    color: var(--ink-muted);
+  }
+</style>

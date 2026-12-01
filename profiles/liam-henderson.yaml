@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/TendTo/NewcastleProfiles/refs/heads/main/profiles/schema.json
+name: "Liam Henderson"
+pronouns: "he/they"
+research_groups:
+  - Artificial Intelligence
+school: "School of Computing"
+cohort: 2022
+location:
+  building: "Urban Sciences Building"
+  floor: 4
+email: "l.henderson@newcastle.ac.uk"
+website: "https://liamhenderson.example.ac.uk"
+cv: "https://liamhenderson.example.ac.uk/cv.pdf"
+topic: "Automated Synthesis of Safe Controllers for Cyber-Physical Systems"
+research_interests:
+  - "Formal Methods"
+  - "Cyber-Physical Systems"
+  - "Control Theory"
+  - "SMT Solvers"
+bio: |
+  Liam researches counterexample-guided synthesis of provably safe controllers for hybrid dynamical systems, bridging formal verification and control engineering.
+publications:
+  - title: "Compositional Barrier Certificates for Coupled Hybrid Systems"
+    authors: "Liam Henderson"
+    venue: "HSCC — Hybrid Systems: Computation and Control"
+    year: 2025
+  - title: "Fast Interval Refinement in Nonlinear Reachability Analysis"
+    authors: "Liam Henderson, Priya Nair"
+    venue: "CAV — Computer Aided Verification"
+    year: 2024
+  - title: "Verified Switching Logic for Microgrid Stability"
+    authors: "Liam Henderson, Priya Nair"
+    venue: "IFAC World Congress"
+    year: 2023
+github: "example-lhenderson"

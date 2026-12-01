@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/TendTo/NewcastleProfiles/refs/heads/main/profiles/schema.json
+name: "Priya Nair"
+pronouns: "she/her"
+research_groups:
+  - Secure and Resilient Systems (SRS)
+school: "School of Computing"
+cohort: 2024
+location:
+  building: "Urban Sciences Building"
+  floor: 4
+  room: "4.21"
+email: "p.nair@newcastle.ac.uk"
+website: "https://priyanair.example.ac.uk"
+portfolio: "https://priyanair.example.ac.uk/audits"
+profile_picture: "/avatars/avatar-3.svg"
+topic: "Formal Verification of Post-Quantum TLS Handshakes for Embedded Devices"
+research_interests:
+  - "Applied Cryptography"
+  - "Formal Verification"
+  - "Protocol Security"
+  - "IoT Security"
+bio: |
+  Priya works on machine-checked security proofs for lightweight cryptographic protocols deployed on constrained medical and industrial sensors.
+publications:
+  - title: "Mechanized Proofs for Hybrid KEM Key Schedules in Resource-Constrained Networks"
+    authors: "Priya Nair, Liam Henderson"
+    venue: "CSF — IEEE Computer Security Foundations Symposium"
+    year: 2026
+  - title: "Side-Channel Hygiene in Embedded Rust Implementations"
+    authors: "Priya Nair"
+    venue: "CHES Workshop"
+    year: 2025
+orcid: "0000-0001-5109-3700"
+github: "example-pnair"

@@ -1,0 +1,73 @@
+---
+import { withBase } from "../lib/profiles";
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const {
+  title,
+  description = "Opt-in directory showcasing PhD students and doctoral researchers across Newcastle University.",
+} = Astro.props;
+
+const repoUrl = "https://github.com/TendTo/NewcastleProfiles";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
+    <link rel="icon" href={withBase("/favicon.ico")} />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link visually-hidden">
+      Skip to main content
+    </a>
+
+    <main id="main-content" tabindex="-1">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer-inner">
+        <p class="site-footer__disclaimer">
+          <strong>Disclaimer:</strong> This website is not affiliated with or endorsed by Newcastle
+          University. It is maintained by PhD students and researchers for the benefit of the wider
+          academic community.
+        </p>
+
+        <nav class="site-footer__links" aria-label="Footer">
+          <a href={withBase("/join/")} class="site-footer__link">
+            Add your profile
+          </a>
+          <a
+            href={repoUrl}
+            class="site-footer__link"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="currentColor"
+            >
+              <path
+                d="M12 1.27a11 11 0 0 0-3.48 21.46c.55.1.73-.24.73-.53v-1.85c-3.03.66-3.67-1.45-3.67-1.45-.5-1.26-1.21-1.6-1.21-1.6-.99-.68.07-.66.07-.66 1.1.08 1.67 1.12 1.67 1.12.97 1.67 2.55 1.19 3.17.91.1-.7.38-1.19.69-1.46-2.42-.27-4.96-1.21-4.96-5.38 0-1.19.42-2.16 1.12-2.92-.11-.28-.49-1.39.11-2.89 0 0 .92-.29 3 1.12a10.4 10.4 0 0 1 5.46 0c2.08-1.41 3-1.12 3-1.12.6 1.5.22 2.61.11 2.89.7.76 1.12 1.73 1.12 2.92 0 4.18-2.55 5.1-4.98 5.37.39.34.74 1.01.74 2.04v3.02c0 .29.19.64.74.53A11 11 0 0 0 12 1.27Z"
+              />
+            </svg>
+            <span>GitHub Repository ↗</span>
+          </a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

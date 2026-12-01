@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/TendTo/NewcastleProfiles/refs/heads/main/profiles/schema.json
+name: "Mei-Lin Chen"
+research_groups:
+  - Artificial Intelligence
+school: "School of Computing"
+cohort: 2025
+location:
+  building: "Urban Sciences Building"
+  floor: 5
+  room: "5.04"
+email: "m.l.chen@newcastle.ac.uk"
+website: "https://meilinchen.example.ac.uk"
+cv: "https://meilinchen.example.ac.uk/cv.pdf"
+profile_picture: "/avatars/avatar-4.svg"
+topic: "Uncertainty Quantification in Multimodal Clinical Imaging Models"
+research_interests:
+  - "Machine Learning"
+  - "Uncertainty Quantification"
+  - "Medical Imaging"
+  - "Explainable AI"
+bio: |
+  Mei-Lin develops calibrated predictive uncertainty methods for multimodal diagnostics in collaboration with Newcastle Hospitals NHS Foundation Trust.
+publications:
+  - title: "Bayesian Deep Learning for Multimodal Clinical Imaging"
+    authors: "Mei-Lin Chen, Tomas Novak"
+    venue: "MICCAI — Medical Image Computing and Computer Assisted Intervention"
+    year: 2026
+  - title: "Uncertainty-Aware Fusion of MRI and PET for Early Disease Detection"
+    authors: "Mei-Lin Chen, Priya Nair"
+    venue: "IEEE Transactions on Medical Imaging"
+    year: 2025
+github: "example-mlchen"
+linkedin: "https://www.linkedin.com"
+funding: "UKRI AI CDT"

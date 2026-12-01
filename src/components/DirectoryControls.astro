@@ -1,0 +1,438 @@
+---
+import type { FieldSchemaInfo } from '../lib/profiles';
+
+interface Props {
+  totalCount: number;
+  fields: FieldSchemaInfo[];
+  researchGroups: Array<{ name: string; count: number }>;
+}
+
+const { totalCount, fields, researchGroups } = Astro.props;
+const sortableFields = fields.filter((field) => field.sortable);
+---
+
+<section class="controls-panel" aria-label="Directory search, filter, and sort controls">
+  <search class="controls-search-region">
+    <div class="controls-top-row">
+      <div class="control-field control-field--search">
+        <label for="directory-search" class="control-label">Search researchers</label>
+        <div class="search-input-wrap">
+          <svg
+            aria-hidden="true"
+            class="search-icon"
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="search"
+            id="directory-search"
+            name="q"
+            class="control-input control-input--search"
+            placeholder="Name, group, topic, location, interests, publications…"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="search"
+          />
+        </div>
+      </div>
+
+      <div class="sort-cluster">
+        <div class="control-field">
+          <label for="sort-field" class="control-label">Sort by</label>
+          <select id="sort-field" name="sort" class="control-select">
+            {
+              sortableFields.map((field) => (
+                <option value={field.key} selected={field.key === 'name'}>
+                  {field.label}{field.isList ? ' (count)' : ''}
+                </option>
+              ))
+            }
+          </select>
+        </div>
+
+        <div class="control-field control-field--dir">
+          <span class="control-label" aria-hidden="true">Order</span>
+          <button
+            type="button"
+            id="sort-direction"
+            class="btn sort-dir-btn"
+            aria-pressed="false"
+            aria-label="Sort order: Ascending. Activate to switch to Descending."
+          >
+            <svg
+              aria-hidden="true"
+              class="sort-dir-icon"
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m3 8 4-4 4 4" />
+              <path d="M7 4v16" />
+              <path d="M11 12h4" />
+              <path d="M11 16h7" />
+              <path d="M11 20h10" />
+            </svg>
+            <span id="sort-direction-text">Asc</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    {
+      researchGroups.length > 0 && (
+        <div class="group-pills-row">
+          <span class="control-label" id="group-filter-label">Research group</span>
+          <div
+            class="group-pills"
+            role="group"
+            aria-labelledby="group-filter-label"
+          >
+            <button
+              type="button"
+              class="group-pill"
+              data-group-filter=""
+              aria-pressed="true"
+            >
+              All <span class="group-pill__count">{totalCount}</span>
+            </button>
+            {researchGroups.map((group) => (
+              <button
+                type="button"
+                class="group-pill"
+                data-group-filter={group.name}
+                aria-pressed="false"
+              >
+                {group.name} <span class="group-pill__count">{group.count}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )
+    }
+
+    <form id="field-filter-form" class="field-filter-builder">
+      <fieldset class="field-filter-fieldset">
+        <legend class="control-label">Filter by field</legend>
+        <div class="field-filter-row">
+          <div class="control-field">
+            <label for="filter-field" class="visually-hidden">YAML field</label>
+            <select id="filter-field" name="field" class="control-select">
+              {
+                fields.map((field) => (
+                  <option value={field.key}>
+                    {field.label} ({field.populatedCount})
+                  </option>
+                ))
+              }
+            </select>
+          </div>
+
+          <div class="control-field">
+            <label for="filter-operator" class="visually-hidden">Filter condition</label>
+            <select id="filter-operator" name="op" class="control-select">
+              <option value="contains">contains</option>
+              <option value="equals">is exactly</option>
+              <option value="exists">is provided</option>
+              <option value="missing">is not provided</option>
+            </select>
+          </div>
+
+          <div class="control-field control-field--value" id="filter-value-wrapper">
+            <label for="filter-value" class="visually-hidden">Filter value</label>
+            <input
+              type="text"
+              id="filter-value"
+              name="value"
+              class="control-input"
+              list="filter-value-suggestions"
+              placeholder="Type or choose a value…"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            <datalist id="filter-value-suggestions"></datalist>
+          </div>
+
+          <button type="submit" class="btn btn-primary filter-add-btn" id="filter-add-btn">
+            + Add filter
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  </search>
+
+  <div class="results-bar">
+    <p class="results-summary" id="results-summary">
+      Showing <strong>{totalCount}</strong> of <strong>{totalCount}</strong> researchers
+    </p>
+
+    <div class="active-filters" id="active-filters" hidden>
+      <ul class="active-filters-list" id="active-filters-list" aria-label="Active filters"></ul>
+      <button type="button" class="btn btn-ghost clear-filters-btn" id="clear-filters-btn">
+        Reset all
+      </button>
+    </div>
+  </div>
+
+  <p id="directory-status" role="status" class="visually-hidden"></p>
+</section>
+
+<style>
+  .controls-panel {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .controls-search-region {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .controls-top-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.875rem;
+  }
+
+  @media (min-width: 52rem) {
+    .controls-top-row {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      align-items: end;
+    }
+  }
+
+  .sort-cluster {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.625rem;
+    align-items: end;
+  }
+
+  .control-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-inline-size: 0;
+  }
+
+  .control-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+
+  .search-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-icon {
+    position: absolute;
+    inset-inline-start: 0.8rem;
+    color: var(--ink-subtle);
+    pointer-events: none;
+  }
+
+  .control-input,
+  .control-select {
+    font: inherit;
+    font-size: max(1rem, 0.95rem);
+    min-block-size: 44px;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg);
+    color: var(--ink);
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .control-input--search {
+    padding-inline-start: 2.5rem;
+  }
+
+  .sort-dir-btn {
+    min-inline-size: 5.5rem;
+  }
+
+  .sort-dir-btn[aria-pressed='true'] .sort-dir-icon {
+    transform: scaleY(-1);
+  }
+
+  .group-pills-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .group-pills {
+    display: flex;
+    flex-wrap: wrap;
+    flex-wrap: balance;
+    gap: 0.45rem;
+  }
+
+  .group-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-block-size: 36px;
+    padding: 0.35rem 0.8rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .group-pill:hover {
+    background-color: var(--surface-tint);
+  }
+
+  .group-pill[aria-pressed='true'] {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  .group-pill__count {
+    font-size: 0.78rem;
+    opacity: 0.85;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .field-filter-builder {
+    border-block-start: 1px solid var(--border);
+    padding-block-start: 0.9rem;
+  }
+
+  .field-filter-fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .field-filter-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+    align-items: center;
+  }
+
+  @media (min-width: 48rem) {
+    .field-filter-row {
+      grid-template-columns: minmax(11rem, 1fr) minmax(9.5rem, 0.75fr) minmax(12rem, 1.5fr) auto;
+    }
+  }
+
+  .control-field--value[hidden] {
+    display: none;
+  }
+
+  .filter-add-btn {
+    white-space: nowrap;
+  }
+
+  .results-bar {
+    border-block-start: 1px solid var(--border);
+    padding-block-start: 0.85rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem 1rem;
+  }
+
+  .results-summary {
+    font-size: 0.92rem;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .active-filters[hidden] {
+    display: none;
+  }
+
+  .active-filters-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .active-filters-list :global(.active-filter-chip) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: 32px;
+    padding: 0.25rem 0.65rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--secondary-soft);
+    color: var(--secondary-ink);
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .active-filters-list :global(.active-filter-chip:hover) {
+    border-color: var(--secondary);
+  }
+
+  .clear-filters-btn {
+    min-block-size: 36px;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.85rem;
+  }
+
+  @media (pointer: coarse) {
+    .control-input,
+    .control-select,
+    .btn {
+      min-block-size: 48px;
+    }
+  }
+</style>

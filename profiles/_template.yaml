@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/TendTo/NewcastleProfiles/refs/heads/main/profiles/schema.json
+# Template for Newcastle University PhD Student Profiles
+# Copy this file to `profiles/<your-name>.yaml` and fill in as many or as few fields as you like.
+# Only `name` is required! All other fields are optional, and you may also add custom fields.
+
+name: "Your Full Name"
+# pronouns: "they/them"
+# research_groups: "Open Lab" # Or a list: ["Open Lab", "Digital Civics CDT"]
+# school: "School of Computing"
+# cohort: 2025
+# location:
+#   building: "Urban Sciences Building"
+#   floor: 3
+#   room: "3.01"
+#   desk: "A4"
+# email: "y.name@newcastle.ac.uk"
+# website: "https://example.ac.uk"
+# portfolio: "https://portfolio.example.com"
+# cv: "https://example.ac.uk/cv.pdf"
+# profile_picture: "https://example.ac.uk/photo.jpg" # Or a path under public/, e.g. "/images/profiles/your-name.jpg"
+# topic: "Your PhD thesis or primary research topic"
+# supervisors:
+#   - "Prof. Supervisor One"
+#   - "Dr. Supervisor Two"
+# research_interests:
+#   - "Human-Computer Interaction"
+#   - "Participatory Design"
+# personal_interests:
+#   - "Hiking"
+#   - "Photography"
+# bio: |
+#   A short biography describing your research background, current doctoral work,
+#   and collaborations at Newcastle University.
+# publications:
+#   - title: "Example Paper Title"
+#     authors: "Your Name, Coauthor Name"
+#     venue: "CHI 2026"
+#     year: 2026
+#     url: "https://doi.org/10.1145/example"
+# orcid: "0000-0000-0000-0000"
+# github: "username"
+# scholar: "https://scholar.google.com/citations?user=EXAMPLE"
+# linkedin: "your-linkedin-handle"
+# ithchio: "username"
+# devpost: "username"
+# twitter: "handle"
+# mastodon: "@user@mastodon.social"
+# facebook: "username"
+# instagram: "username"
+# funding: "EPSRC"

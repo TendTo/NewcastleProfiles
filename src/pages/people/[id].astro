@@ -1,0 +1,848 @@
+---
+import { getCollection } from 'astro:content';
+import PersonAvatar from '../../components/PersonAvatar.astro';
+import Layout from '../../layouts/Layout.astro';
+import { formatFieldLabel, normalizeProfile, withBase } from '../../lib/profiles';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('profiles');
+  const sorted = entries
+    .map(normalizeProfile)
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+
+  return sorted.map((person, index) => ({
+    params: { id: person.id },
+    props: {
+      person,
+      prevPerson: index > 0 ? sorted[index - 1] : null,
+      nextPerson: index < sorted.length - 1 ? sorted[index + 1] : null,
+    },
+  }));
+}
+
+const { person, prevPerson, nextPerson } = Astro.props;
+
+const bioParagraphs = person.bio
+  ? person.bio
+      .split(/\n\s*\n/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+  : [];
+
+const hasMainContent =
+  bioParagraphs.length > 0 ||
+  person.researchInterests.length > 0 ||
+  person.personalInterests.length > 0 ||
+  person.publications.length > 0 ||
+  person.supervisors.length > 0 ||
+  person.extraFields.length > 0;
+
+const hasSidebarInfo =
+  Boolean(person.email) ||
+  Boolean(person.location) ||
+  Boolean(person.cv) ||
+  person.links.length > 0;
+
+const locationSubParts = person.location
+  ? [
+      person.location.floor
+        ? {
+            label: 'Floor',
+            value: person.location.floor,
+            key: 'location.floor',
+          }
+        : null,
+      person.location.room
+        ? {
+            label: 'Room',
+            value: person.location.room,
+            key: 'location.room',
+          }
+        : null,
+      person.location.desk
+        ? {
+            label: 'Desk',
+            value: person.location.desk,
+            key: 'location.desk',
+          }
+        : null,
+      ...(person.location.extra
+        ? Object.entries(person.location.extra).map(([k, v]) => ({
+            label: formatFieldLabel(k),
+            value: v,
+            key: `location.${k}`,
+          }))
+        : []),
+    ].filter((item): item is { label: string; value: string; key: string } => Boolean(item))
+  : [];
+---
+
+<Layout
+  title={person.name}
+  description={person.topic || `${person.name} — Newcastle University PhD Researcher`}
+>
+  <div class="container profile-page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href={withBase('/')} class="breadcrumb__link">
+        ← All PhD Researchers
+      </a>
+    </nav>
+
+    <article class="profile-sheet">
+      <header class="profile-hero">
+        <div class="profile-hero__media">
+          <PersonAvatar
+            name={person.name}
+            initials={person.initials}
+            avatarHue={person.avatarHue}
+            profilePicture={person.profilePicture}
+            size="hero"
+          />
+        </div>
+
+        <div class="profile-hero__intro">
+          <div class="profile-hero__name-row">
+            <h1 id="main-content" tabindex="-1" class="profile-hero__name">
+              {person.name}
+            </h1>
+            {
+              person.pronouns && (
+                <span class="profile-hero__pronouns">{person.pronouns}</span>
+              )
+            }
+          </div>
+
+          <div class="profile-hero__meta-badges">
+            {
+              person.researchGroups.map((group) => (
+                <a
+                  href={withBase(`/?group=${encodeURIComponent(group)}`)}
+                  class="tag tag-accent tag-link"
+                >
+                  {group}
+                </a>
+              ))
+            }
+            {person.school && <span class="tag">{person.school}</span>}
+            {person.cohort && <span class="tag">Cohort {person.cohort}</span>}
+          </div>
+
+          {
+            person.topic && (
+              <div class="profile-hero__topic">
+                <span class="profile-hero__topic-label">Research Topic</span>
+                <p class="profile-hero__topic-text">{person.topic}</p>
+              </div>
+            )
+          }
+        </div>
+      </header>
+
+      <div class:list={['profile-layout', { 'profile-layout--single': !hasSidebarInfo }]}>
+        <div class="profile-main">
+          {
+            bioParagraphs.length > 0 && (
+              <section class="profile-section" aria-labelledby="heading-bio">
+                <h2 id="heading-bio" class="section-heading">Biography</h2>
+                <div class="prose">
+                  {bioParagraphs.map((paragraph) => (
+                    <p>{paragraph}</p>
+                  ))}
+                </div>
+              </section>
+            )
+          }
+
+          {
+            person.researchInterests.length > 0 && (
+              <section class="profile-section" aria-labelledby="heading-research-interests">
+                <h2 id="heading-research-interests" class="section-heading">
+                  Research Interests
+                </h2>
+                <ul class="interests-list">
+                  {person.researchInterests.map((interest) => (
+                    <li>
+                      <a
+                        href={withBase(
+                          `/?field=research_interests&op=equals&value=${encodeURIComponent(interest)}`
+                        )}
+                        class="tag tag-link tag-research"
+                      >
+                        {interest}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          }
+
+          {
+            person.personalInterests.length > 0 && (
+              <section class="profile-section" aria-labelledby="heading-personal-interests">
+                <h2 id="heading-personal-interests" class="section-heading">
+                  Personal Interests
+                </h2>
+                <ul class="interests-list">
+                  {person.personalInterests.map((interest) => (
+                    <li>
+                      <a
+                        href={withBase(
+                          `/?field=personal_interests&op=equals&value=${encodeURIComponent(interest)}`
+                        )}
+                        class="tag tag-link tag-personal"
+                      >
+                        {interest}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          }
+
+          {
+            person.publications.length > 0 && (
+              <section class="profile-section" aria-labelledby="heading-publications">
+                <h2 id="heading-publications" class="section-heading">
+                  Publications ({person.publications.length})
+                </h2>
+                <ol class="publications-list">
+                  {person.publications.map((pub) => (
+                    <li class="publication-item">
+                      <p class="publication-item__title">
+                        {pub.url ? (
+                          <a href={pub.url} target="_blank" rel="noopener noreferrer">
+                            {pub.title}
+                          </a>
+                        ) : (
+                          pub.title
+                        )}
+                      </p>
+                      {
+                        (pub.authors || pub.venue || pub.year) && (
+                          <p class="publication-item__meta">
+                            {[pub.authors, pub.venue, pub.year].filter(Boolean).join(' · ')}
+                          </p>
+                        )
+                      }
+                      {
+                        pub.doi && (
+                          <p class="publication-item__doi">
+                            DOI:{' '}
+                            <a
+                              href={pub.doi.startsWith('http') ? pub.doi : `https://doi.org/${pub.doi}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {pub.doi}
+                            </a>
+                          </p>
+                        )
+                      }
+                      {
+                        pub.extra && (
+                          <dl class="publication-item__extra">
+                            {Object.entries(pub.extra).map(([k, v]) => (
+                              <div class="kv-inline">
+                                <dt>{k}:</dt>
+                                <dd>{v}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        )
+                      }
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )
+          }
+
+          {
+            person.supervisors.length > 0 && (
+              <section class="profile-section" aria-labelledby="heading-supervisors">
+                <h2 id="heading-supervisors" class="section-heading">Supervisors</h2>
+                <ul class="plain-list">
+                  {person.supervisors.map((supervisor) => (
+                    <li>{supervisor}</li>
+                  ))}
+                </ul>
+              </section>
+            )
+          }
+
+          {
+            person.extraFields.length > 0 && (
+              <section class="profile-section" aria-labelledby="heading-extra">
+                <h2 id="heading-extra" class="section-heading">Additional Information</h2>
+                <dl class="details-list">
+                  {person.extraFields.map((field) => (
+                    <div class="details-list__row">
+                      <dt>{field.label}</dt>
+                      <dd>{field.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )
+          }
+
+          {
+            !hasMainContent && (
+              <section class="profile-section profile-section--empty">
+                <p>
+                  {person.name} has opted into the Newcastle University PhD Profiles directory.
+                  Additional profile fields have not been provided in their YAML entry yet.
+                </p>
+              </section>
+            )
+          }
+        </div>
+
+        {
+          hasSidebarInfo && (
+            <aside class="profile-sidebar" aria-label="Contact and links">
+              <div class="sidebar-card">
+                <h2 class="sidebar-card__title">Contact &amp; Links</h2>
+
+                <dl class="contact-list">
+                  {
+                    person.email && (
+                      <div class="contact-list__item">
+                        <dt>Email</dt>
+                        <dd>
+                          <a href={`mailto:${person.email}`}>{person.email}</a>
+                        </dd>
+                      </div>
+                    )
+                  }
+                  {
+                    person.location && (
+                      <div class="contact-list__item">
+                        <dt>Location</dt>
+                        <dd class="location-card">
+                          <a
+                            href={withBase(
+                              `/?field=location.building&op=equals&value=${encodeURIComponent(person.location.building)}`
+                            )}
+                            class="location-building"
+                          >
+                            {person.location.building}
+                          </a>
+                          {locationSubParts.length > 0 && (
+                            <dl class="location-details">
+                              {locationSubParts.map((part) => (
+                                <div class="location-detail-chip">
+                                  <dt>{part.label}:</dt>
+                                  <dd>{part.value}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                          )}
+                        </dd>
+                      </div>
+                    )
+                  }
+                </dl>
+
+                {
+                  person.cv && (
+                    <a
+                      href={withBase(person.cv)}
+                      class="btn btn-primary sidebar-cv-btn"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      View CV / Resume ↗
+                    </a>
+                  )
+                }
+
+                {
+                  person.links.length > 0 && (
+                    <ul class="external-links">
+                      {person.links.map((link) => (
+                        <li>
+                          <a
+                            href={link.href}
+                            class="external-link-item"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <span>{link.label}</span>
+                            <span aria-hidden="true">↗</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )
+                }
+              </div>
+            </aside>
+          )
+        }
+      </div>
+    </article>
+
+    <nav class="profile-pager" aria-label="Adjacent researchers">
+      {
+        prevPerson ? (
+          <a href={withBase(`/people/${prevPerson.id}/`)} class="pager-link pager-link--prev">
+            <span class="pager-link__dir">← Previous researcher</span>
+            <span class="pager-link__name">{prevPerson.name}</span>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        nextPerson ? (
+          <a href={withBase(`/people/${nextPerson.id}/`)} class="pager-link pager-link--next">
+            <span class="pager-link__dir">Next researcher →</span>
+            <span class="pager-link__name">{nextPerson.name}</span>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+    </nav>
+  </div>
+</Layout>
+
+<style>
+  .profile-page {
+    padding-block: 1.75rem 3.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .breadcrumb__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--secondary);
+    padding: 0.35rem 0;
+  }
+
+  .breadcrumb__link:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  .profile-sheet {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: clamp(1.25rem, 3vw, 2.25rem);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .profile-hero {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding-block-end: 1.75rem;
+    border-block-end: 1px solid var(--border);
+    align-items: center;
+  }
+
+  @media (min-width: 44rem) {
+    .profile-hero {
+      grid-template-columns: 13rem minmax(0, 1fr);
+      gap: 2rem;
+    }
+  }
+
+  .profile-hero__media {
+    max-inline-size: 13rem;
+  }
+
+  .profile-hero__intro {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    min-inline-size: 0;
+  }
+
+  .profile-hero__name-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 0.85rem;
+  }
+
+  .profile-hero__name {
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 1.35rem + 2vw, 2.75rem);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .profile-hero__pronouns {
+    font-size: 0.95rem;
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  .profile-hero__meta-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .tag-link {
+    text-decoration: underline;
+    color: inherit;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  /* .tag-link::before {
+    content: '#';
+    inset: 0;
+    border: 1px solid transparent;
+  } */
+  
+  .tag-link:hover {
+    color: var(--accent-crimson-text);
+  }
+
+  /* .tag-research {
+    background-color: var(--secondary-soft);
+    color: var(--secondary-ink);
+  }
+
+  .tag-personal {
+    background-color: var(--bg-subtle);
+    color: var(--ink);
+  } */
+
+  .profile-hero__topic {
+    background-color: var(--bg-subtle);
+    border-inline-start: 4px solid var(--accent);
+    padding: 0.85rem 1rem;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .profile-hero__topic-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+  }
+
+  .profile-hero__topic-text {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .profile-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  @media (min-width: 56rem) {
+    .profile-layout {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+
+    .profile-layout--single {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .profile-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    min-inline-size: 0;
+  }
+
+  .profile-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .profile-section--empty {
+    padding: 1.25rem;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-subtle);
+    color: var(--ink-muted);
+  }
+
+  .section-heading {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--ink);
+    padding-block-end: 0.4rem;
+    border-block-end: 1px solid var(--border);
+  }
+
+  .prose {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    max-inline-size: 65ch;
+    color: var(--ink);
+    line-height: 1.65;
+  }
+
+  .interests-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .publications-list {
+    margin: 0;
+    padding-inline-start: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .publication-item {
+    padding-inline-start: 0.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .publication-item__title {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .publication-item__title a {
+    color: var(--secondary);
+  }
+
+  .publication-item__meta,
+  .publication-item__doi {
+    font-size: 0.9rem;
+    color: var(--ink-muted);
+    overflow-wrap: break-word;
+  }
+
+  .publication-item__extra {
+    margin: 0.25rem 0 0;
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+  }
+
+  .kv-inline {
+    display: flex;
+    gap: 0.35rem;
+  }
+
+  .kv-inline dt {
+    font-weight: 600;
+  }
+
+  .kv-inline dd {
+    margin: 0;
+  }
+
+  .plain-list {
+    margin: 0;
+    padding-inline-start: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .details-list {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .details-list__row {
+    display: grid;
+    grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
+    gap: 0.75rem;
+    padding-block-end: 0.65rem;
+    border-block-end: 1px solid var(--border);
+  }
+
+  .details-list__row dt {
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  .details-list__row dd {
+    margin: 0;
+    overflow-wrap: break-word;
+  }
+
+  .sidebar-card {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .sidebar-card__title {
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
+  .contact-list {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .contact-list__item dt {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    margin-block-end: 0.15rem;
+  }
+
+  .contact-list__item dd {
+    margin: 0;
+    font-size: 0.95rem;
+    overflow-wrap: break-word;
+  }
+
+  .location-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .location-building {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .location-building:hover {
+    color: var(--accent-crimson-text);
+  }
+
+  .location-details {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .location-detail-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.18rem 0.5rem;
+    border-radius: var(--radius-sm);
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+
+  .location-detail-chip dt {
+    font-size: 0.82rem;
+    text-transform: none;
+    letter-spacing: 0;
+    margin: 0;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  .location-detail-chip dd {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--ink);
+  }
+
+  .sidebar-cv-btn {
+    inline-size: 100%;
+  }
+
+  .external-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .external-link-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: 42px;
+    padding: 0.45rem 0.75rem;
+    border-radius: var(--radius-sm);
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    color: var(--ink);
+    font-weight: 500;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .external-link-item:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .profile-pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.9rem 1.1rem;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .pager-link:hover {
+    border-color: var(--accent);
+  }
+
+  .pager-link--next {
+    text-align: end;
+  }
+
+  .pager-link__dir {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+  }
+
+  .pager-link__name {
+    font-weight: 700;
+  }
+</style>

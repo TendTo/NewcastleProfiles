@@ -1,0 +1,464 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { withBase } from "../lib/profiles";
+
+const templateYaml = `# yaml-language-server: $schema=https://raw.githubusercontent.com/TendTo/NewcastleProfiles/refs/heads/main/profiles/schema.json
+name: "Your Full Name"
+# Only name is required! Add any optional fields below:
+# pronouns: "they/them"
+research_groups: "Open Lab"
+# school: "School of Computing"
+# cohort: 2025
+location:
+  building: "Urban Sciences Building"
+#  floor: 3
+#  room: "3.01"
+#  desk: "A4"
+email: "y.name@newcastle.ac.uk"
+website: "https://example.ac.uk"
+portfolio: "https://portfolio.example.com"
+cv: "https://example.ac.uk/cv.pdf"
+profile_picture: "https://example.ac.uk/photo.jpg"
+topic: "Your PhD thesis or research topic"
+# supervisors:
+#   - "Prof. Supervisor One"
+#   - "Dr. Supervisor Two"
+research_interests:
+  - "Human-Computer Interaction"
+  - "Participatory Design"
+personal_interests:
+  - "Hiking"
+  - "Photography"
+bio: |
+  A short biography about your doctoral research at Newcastle University.
+  Multiple lines are supported.
+publications:
+  - title: "Paper Title"
+    authors: "Your Name, Co-author"
+    venue: "Conference / Journal"
+    year: 2026
+    doi: "10.1145/example"
+    url: "https://example.org/paper"
+# funding: "EPSRC"
+# orcid: "0000-0000-0000-0000"
+# github: "username"
+# scholar: "https://scholar.google.com/citations?user=EXAMPLE"
+# linkedin: "your-linkedin-handle"
+# ithchio: "username"
+# devpost: "username"
+# twitter: "handle"
+# mastodon: "@user@mastodon.social"
+# facebook: "username"
+# instagram: "username"`;
+
+const researchGroupOptions = [
+  "Advanced Model-Based Engineering and Reasoning (AMBER)",
+  "Artificial Intelligence",
+  "Computational Medicine",
+  "Education Practice in Computing (EPIC)",
+  "Intelligent Systems",
+  "Interdisciplinary Computing and Complex BioSystems (ICOS)",
+  "Northern Visualization and Visual Analytics",
+  "Open Lab",
+  "The Quantum Group",
+  "Scalable Computing",
+  "Secure and Resilient Systems (SRS)",
+];
+
+const fieldDocs = [
+  { key: "name", req: "Mandatory", type: "string", desc: "Your full display name." },
+  { key: "pronouns", req: "Optional", type: "string", desc: "Preferred pronouns (e.g. \"she/her\", \"he/him\", \"they/them\")." },
+  {
+    key: "research_groups",
+    req: "Optional",
+    type: "string | string[]",
+    desc: "One group name or a YAML list of research groups (see supported groups below).",
+  },
+  { key: "school", req: "Optional", type: "string", desc: "Academic school or institute (e.g. \"School of Computing\")." },
+  { key: "cohort", req: "Optional", type: "integer", desc: "PhD start year (e.g. 2025)." },
+  {
+    key: "location",
+    req: "Optional",
+    type: "object",
+    desc: "Structured object with building (required when location is set) and optional floor, room, desk (string or integer).",
+  },
+  { key: "email", req: "Optional", type: "string", desc: "Contact email address." },
+  { key: "website", req: "Optional", type: "https:// URL", desc: "Personal or academic homepage URL." },
+  { key: "portfolio", req: "Optional", type: "https:// URL", desc: "Link to projects, design work, or software portfolio." },
+  { key: "cv", req: "Optional", type: "https:// .pdf URL", desc: "Direct link to your CV / resume PDF." },
+  {
+    key: "profile_picture",
+    req: "Optional",
+    type: "string",
+    desc: "Image URL or path under public/ (initials monogram used if omitted).",
+  },
+  { key: "topic", req: "Optional", type: "string", desc: "PhD thesis title or primary research focus." },
+  { key: "supervisors", req: "Optional", type: "string[]", desc: "List of supervisor names." },
+  { key: "research_interests", req: "Optional", type: "string[]", desc: "List of academic or research keywords." },
+  { key: "personal_interests", req: "Optional", type: "string[]", desc: "List of hobbies or non-academic interests." },
+  { key: "bio", req: "Optional", type: "string", desc: "Multi-line biography text." },
+  {
+    key: "publications",
+    req: "Optional",
+    type: "Publication[]",
+    desc: "List of objects with required title, authors, venue, year (integer), plus optional doi and url (https://).",
+  },
+  { key: "funding", req: "Optional", type: "string", desc: "Funding body, CDT/DTP, or scholarship (e.g. \"EPSRC\")." },
+  { key: "orcid", req: "Optional", type: "string", desc: "ORCID identifier matching 0000-0000-0000-0000." },
+  { key: "github", req: "Optional", type: "string", desc: "GitHub username or profile URL." },
+  { key: "scholar", req: "Optional", type: "string", desc: "Google Scholar profile URL or identifier." },
+  { key: "linkedin", req: "Optional", type: "string", desc: "LinkedIn profile slug or URL." },
+  { key: "ithchio", req: "Optional", type: "string", desc: "itch.io username or URL." },
+  { key: "devpost", req: "Optional", type: "string", desc: "Devpost username or URL." },
+  { key: "twitter", req: "Optional", type: "string", desc: "X / Twitter handle or URL." },
+  { key: "mastodon", req: "Optional", type: "string", desc: "Mastodon handle (@user@instance) or URL." },
+  { key: "facebook", req: "Optional", type: "string", desc: "Facebook username or URL." },
+  { key: "instagram", req: "Optional", type: "string", desc: "Instagram username or URL." },
+];
+---
+
+<Layout
+  title="Opt In — Add Your YAML Profile"
+  description="How Newcastle University PhD students can opt in to the directory by submitting a YAML profile file."
+>
+  <div class="container join-page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href={withBase("/")} class="breadcrumb__link">
+        ← All PhD Researchers
+      </a>
+    </nav>
+
+    <header class="join-header">
+      <p class="join-eyebrow">Opt-In Participation</p>
+      <h1 id="main-content" tabindex="-1" class="join-title">
+        Add Your PhD Profile
+      </h1>
+      <p class="join-lead">
+        Participation in the Newcastle University PhD Profiles directory is completely opt-in. Every
+        profile is generated directly from a single YAML file in the <code>profiles/</code>{" "}
+        directory.
+      </p>
+    </header>
+
+    <div class="join-grid">
+      <section class="join-card" aria-labelledby="steps-heading">
+        <h2 id="steps-heading">How to join</h2>
+        <ol class="steps-list">
+          <li>
+            <strong>Create your YAML file</strong> inside <code>profiles/</code> named after you
+            (for example, <code>profiles/alex-morgan.yaml</code>), or start from{" "}
+            <a
+              href="https://github.com/TendTo/NewcastleProfiles/blob/main/profiles/_template.yaml"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <code>profiles/_template.yaml</code> ↗
+            </a>.
+          </li>
+          <li>
+            <strong>
+              Add at least <code>name</code>
+            </strong>{" "}
+            — it is the only mandatory field. Keep the{" "}
+            <code># yaml-language-server: $schema=https://raw.githubusercontent.com/TendTo/NewcastleProfiles/refs/heads/main/profiles/schema.json</code> header at the top for
+            editor autocomplete and validation against{" "}
+            <a
+              href="https://github.com/TendTo/NewcastleProfiles/blob/main/profiles/schema.json"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <code>profiles/schema.json</code> ↗
+            </a>.
+          </li>
+          <li>
+            <strong>Open a pull request</strong> on the{" "}
+            <a
+              href="https://github.com/TendTo/NewcastleProfiles"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              NewcastleProfiles GitHub repository ↗
+            </a>{" "}
+            adding your YAML file under{" "}
+            <a
+              href="https://github.com/TendTo/NewcastleProfiles/tree/main/profiles"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <code>profiles/</code>
+            </a>{" "}
+            (and an optional local photo in <code>public/avatars/</code> if you don’t link an
+            external image URL).
+          </li>
+        </ol>
+
+        <div class="join-actions">
+          <a
+            href="https://github.com/TendTo/NewcastleProfiles"
+            class="btn btn-primary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Contribute on GitHub ↗
+          </a>
+        </div>
+
+        <div class="template-box">
+          <div class="template-box__header">
+            <h3 class="template-box__title">Starter YAML template</h3>
+            <button type="button" class="btn" id="copy-template-btn">
+              Copy template
+            </button>
+          </div>
+          <pre class="template-code"><code id="yaml-template">{templateYaml}</code></pre>
+          <p id="copy-status" role="status" class="visually-hidden"></p>
+        </div>
+
+        <div class="groups-box">
+          <h3 class="groups-box__title">Supported <code>research_groups</code> values</h3>
+          <p class="fields-note">
+            In <code>profiles/schema.json</code>, <code>research_groups</code> currently validates
+            against the following group names (single string or YAML list). Need another group
+            added? Include it in your pull request.
+          </p>
+          <ul class="groups-list">
+            {researchGroupOptions.map((group) => (
+              <li class="tag">{group}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section class="join-card" aria-labelledby="fields-heading">
+        <h2 id="fields-heading">All schema fields</h2>
+        <p class="fields-note">
+          Every field defined in <code>profiles/schema.json</code> and{" "}
+          <code>src/content.config.ts</code> is listed below. Only <code>name</code> is required;
+          all other fields are optional.
+        </p>
+
+        <div class="table-wrap">
+          <table class="fields-table">
+            <caption class="visually-hidden">YAML profile fields reference</caption>
+            <thead>
+              <tr>
+                <th scope="col">Field key</th>
+                <th scope="col">Type</th>
+                <th scope="col">Requirement</th>
+                <th scope="col">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fieldDocs.map((row) => (
+                <tr>
+                  <td>
+                    <code>{row.key}</code>
+                  </td>
+                  <td class="field-type-cell">
+                    <code>{row.type}</code>
+                  </td>
+                  <td>
+                    <span class:list={["tag", { "tag-accent": row.req === "Mandatory" }]}>
+                      {row.req}
+                    </span>
+                  </td>
+                  <td>{row.desc}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const copyBtn = document.getElementById("copy-template-btn");
+    const templateEl = document.getElementById("yaml-template");
+    const copyStatus = document.getElementById("copy-status");
+
+    copyBtn?.addEventListener("click", async () => {
+      if (!templateEl) return;
+      try {
+        await navigator.clipboard.writeText(templateEl.textContent || "");
+        copyBtn.textContent = "Copied!";
+        if (copyStatus) copyStatus.textContent = "YAML template copied to clipboard.";
+        window.setTimeout(() => {
+          copyBtn.textContent = "Copy template";
+        }, 2000);
+      } catch {
+        if (copyStatus)
+          copyStatus.textContent = "Unable to copy automatically. Select and copy the code block.";
+      }
+    });
+  </script>
+</Layout>
+
+<style>
+  .join-page {
+    padding-block: 1.75rem 3.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .breadcrumb__link {
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--secondary);
+  }
+
+  .join-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-inline-size: 46rem;
+  }
+
+  .join-eyebrow {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+
+  .join-title {
+    font-family: var(--font-serif);
+    font-size: clamp(1.9rem, 1.4rem + 2vw, 2.75rem);
+  }
+
+  .join-lead {
+    color: var(--ink-muted);
+    font-size: 1.05rem;
+    line-height: 1.55;
+  }
+
+  .join-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  @media (min-width: 64rem) {
+    .join-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    }
+  }
+
+  .join-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-inline-size: 0;
+  }
+
+  .steps-list {
+    margin: 0;
+    padding-inline-start: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    line-height: 1.55;
+  }
+
+  .join-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .template-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-block-start: 0.5rem;
+  }
+
+  .template-box__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .template-box__title,
+  .groups-box__title {
+    font-size: 1rem;
+  }
+
+  .template-code {
+    margin: 0;
+    padding: 1rem;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    overflow-x: auto;
+  }
+
+  .groups-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding-block-start: 0.75rem;
+    border-block-start: 1px solid var(--border);
+  }
+
+  .groups-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .fields-note {
+    color: var(--ink-muted);
+    font-size: 0.95rem;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  .fields-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+
+  .fields-table th,
+  .fields-table td {
+    text-align: start;
+    padding: 0.6rem 0.5rem;
+    border-block-end: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  .fields-table th {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+
+  .field-type-cell {
+    white-space: nowrap;
+    color: var(--ink-muted);
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+</style>

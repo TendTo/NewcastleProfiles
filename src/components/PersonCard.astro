@@ -1,0 +1,241 @@
+---
+import { withBase, type NormalizedProfile } from "../lib/profiles";
+import PersonAvatar from "./PersonAvatar.astro";
+
+interface Props {
+  person: NormalizedProfile;
+}
+
+const { person } = Astro.props;
+const profileUrl = withBase(`/people/${person.id}/`);
+const visibleInterests = person.researchInterests.slice(0, 3);
+const remainingInterests = person.researchInterests.length - visibleInterests.length;
+const summaryText = person.topic || person.bio;
+---
+
+<article class="person-card" data-person-id={person.id}>
+  <PersonAvatar
+    name={person.name}
+    initials={person.initials}
+    avatarHue={person.avatarHue}
+    profilePicture={person.profilePicture}
+    size="card"
+  />
+
+  <div class="person-card__header">
+    <h2 class="person-card__name">
+      <a href={profileUrl} class="card-link">
+        {person.name}
+      </a>
+    </h2>
+    <!-- {person.researchGroups.length > 0 && (
+      <div class="person-card__groups" aria-label="Research group">
+        {person.researchGroups.map((group) => (
+          <span class="tag tag-accent">{group}</span>
+        ))}
+      </div>
+    )} -->
+  </div>
+
+  <div class="person-card__body">
+    {summaryText ? (
+      <p class="person-card__topic">
+        <i>{summaryText}</i>
+      </p>
+    ) : (
+      <p class="person-card__topic person-card__topic--muted">
+        <i>Newcastle University PhD Researcher</i>
+      </p>
+    )}
+
+    <!-- {
+      person.researchInterests.length > 0 && (
+        <ul class="person-card__interests" aria-label="Research interests">
+          {visibleInterests.map((interest) => (
+            <li class="tag">{interest}</li>
+          ))}
+          {remainingInterests > 0 && (
+            <li class="tag tag-secondary">+{remainingInterests}</li>
+          )}
+        </ul>
+      )
+    } -->
+  </div>
+
+  <footer class="person-card__footer">
+    {person.location ? (
+      <span class="person-card__meta-item" title={person.location.formatted}>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          width="15"
+          height="15"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+          <circle cx="12" cy="10" r="3" />
+        </svg>
+        <span class="person-card__meta-text">{person.location.formatted}</span>
+      </span>
+    ) : (
+      <span class="person-card__meta-item person-card__meta-item--hint">View profile →</span>
+    )}
+
+    {person.publications.length > 0 && (
+      <span class="person-card__pubs">
+        {person.publications.length} {person.publications.length === 1 ? "pub" : "pubs"}
+      </span>
+    )}
+  </footer>
+</article>
+
+<style>
+  .person-card {
+    position: relative;
+    container: person-card / inline-size;
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: clip;
+    box-shadow: var(--shadow-sm);
+    view-transition-name: match-element;
+    transition:
+      transform 0.16s ease,
+      box-shadow 0.16s ease,
+      border-color 0.16s ease;
+  }
+
+  .person-card[hidden] {
+    display: none;
+  }
+
+  .person-card:has(a.card-link:hover) {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--border-strong);
+  }
+
+  .person-card:has(a.card-link:focus-visible) {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .person-card__header {
+    padding: 1rem 1.125rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .person-card__name {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .card-link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .card-link:focus-visible {
+    outline: none;
+  }
+
+  .card-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .person-card:has(a.card-link:hover) .card-link {
+    color: var(--accent);
+  }
+
+  .person-card__groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .person-card__body {
+    padding: 0.65rem 1.125rem 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-inline-size: 0;
+  }
+
+  .person-card__topic {
+    font-size: 0.92rem;
+    line-height: 1.45;
+    color: var(--ink-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-clamp: 2;
+    overflow: clip;
+  }
+
+  .person-card__topic--muted {
+    font-style: italic;
+    color: var(--ink-subtle);
+  }
+
+  .person-card__interests {
+    list-style: none;
+    margin: auto 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .person-card__footer {
+    padding: 0.7rem 1.125rem;
+    border-block-start: 1px solid var(--border);
+    background-color: var(--bg-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    min-inline-size: 0;
+  }
+
+  .person-card__meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-inline-size: 0;
+  }
+
+  .person-card__meta-item svg {
+    flex-shrink: 0;
+    color: var(--accent);
+  }
+
+  .person-card__meta-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .person-card__meta-item--hint {
+    color: var(--secondary);
+    font-weight: 600;
+  }
+
+  .person-card__pubs {
+    flex-shrink: 0;
+    font-weight: 600;
+    color: var(--ink);
+  }
+</style>

@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/TendTo/NewcastleProfiles/refs/heads/main/profiles/schema.json
+name: "Tomas Novak"
+pronouns: "he/him"
+research_groups: 
+  - "Scalable Computing"
+school: "School of Computing"
+cohort: 2023
+location:
+  building: "Urban Sciences Building"
+  floor: 4
+  room: "4.08"
+email: "t.novak@newcastle.ac.uk"
+website: "https://tomasnovak.example.ac.uk"
+cv: "https://tomasnovak.example.ac.uk/tomas-novak-cv.pdf"
+profile_picture: "/avatars/avatar-2.svg"
+topic: "Energy-Aware Scheduling for Heterogeneous Edge-Cloud Workflows"
+supervisors:
+  - "Prof. Rajiv Ranjan"
+research_interests:
+  - "Distributed Systems"
+  - "Edge Computing"
+  - "Green Computing"
+  - "Kubernetes"
+personal_interests:
+  - "Climbing"
+  - "Espresso"
+bio: |
+  Tomas investigates carbon-aware workload placement across federated edge clusters and regional cloud data centres. His work combines lightweight telemetry with reinforcement learning schedulers to reduce embodied and operational emissions.
+publications:
+  - title: "CarbonShift: Latency-Bounded Workload Migration Across UK Grid Regions"
+    authors: "Tomas Novak, Mei-Lin Chen, Rajiv Ranjan"
+    venue: "IEEE Transactions on Cloud Computing"
+    year: 2026
+    doi: "10.1109/TCC.2026.00001"
+  - title: "Benchmarking Serverless Cold Starts on ARM Edge Nodes"
+    authors: "Tomas Novak"
+    venue: "EuroSys Workshop on Edge Systems"
+    year: 2024
+github: "example-tnovak"
+scholar: "https://scholar.google.com"

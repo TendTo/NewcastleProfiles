@@ -1,0 +1,390 @@
+/* ==========================================================================
+   Newcastle University PhD Profiles — Design Tokens & Global Styles
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces & Ink (Light) */
+  --bg-page: #f6f5f1;
+  --bg: var(--bg-page);
+  --bg-surface: #ffffff;
+  --surface: var(--bg-surface);
+  --bg-subtle: #efede7;
+  --surface-tint: var(--bg-subtle);
+  --bg-elevated: #ffffff;
+  --text-primary: #17191c;
+  --ink: var(--text-primary);
+  --text-secondary: #4a5058;
+  --ink-muted: var(--text-secondary);
+  --text-muted: #5d646e;
+  --ink-subtle: var(--text-muted);
+
+  /* Borders */
+  --border-subtle: #dedad0;
+  --border: var(--border-subtle);
+  --border-strong: #8d887d;
+
+  /* Newcastle-inspired Academic Accents */
+  --accent-crimson: #a81018;
+  --accent: var(--accent-crimson);
+  --accent-ink: #ffffff;
+  --accent-crimson-hover: #870c13;
+  --accent-crimson-soft: #fae9ea;
+  --accent-crimson-text: #8c0c13;
+
+  --accent-slate: #1c3d5a;
+  --secondary: var(--accent-slate);
+  --accent-slate-soft: #e7eef4;
+  --secondary-soft: var(--accent-slate-soft);
+  --accent-slate-text: #16324a;
+  --secondary-ink: var(--accent-slate-text);
+
+  --focus-ring: #0b57d0;
+
+  /* Typography */
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", monospace;
+
+  /* Radii & Shadows */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgb(20 24 30 / 0.05);
+  --shadow-md: 0 8px 24px -6px rgb(20 24 30 / 0.1), 0 2px 6px -1px rgb(20 24 30 / 0.05);
+
+  /* Layout */
+  --container-max: 78rem;
+  --gutter: clamp(1rem, 3vw, 2rem);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-page: #101216;
+    --bg-surface: #181b21;
+    --bg-subtle: #20242c;
+    --bg-elevated: #222730;
+    --text-primary: #f1f3f5;
+    --text-secondary: #c1c7d0;
+    --text-muted: #9aa2af;
+
+    --border-subtle: #2e3440;
+    --border-strong: #6b7280;
+
+    --accent-crimson: #f06a70;
+    --accent-ink: #170809;
+    --accent-crimson-hover: #ff8a8f;
+    --accent-crimson-soft: #3a1a1d;
+    --accent-crimson-text: #ffb3b6;
+
+    --accent-slate: #7fb3e8;
+    --accent-slate-soft: #1a2b3d;
+    --accent-slate-text: #b7d7f7;
+
+    --focus-ring: #8ab4f8;
+
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+    --shadow-md: 0 12px 28px -6px rgb(0 0 0 / 0.55);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+  min-block-size: 100dvb;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+img,
+svg {
+  display: block;
+  max-inline-size: 100%;
+}
+
+a {
+  color: var(--accent-slate);
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: var(--accent-crimson);
+}
+
+:where(a:any-link, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+/* Container */
+.container {
+  inline-size: min(100% - 2 * var(--gutter), var(--container-max));
+  margin-inline: auto;
+}
+
+/* Visually Hidden Utility (focusable opt-out for skip link) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  inline-size: 1px !important;
+  block-size: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link {
+  position: fixed;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 100;
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent-crimson);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Buttons & Chips */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-block-size: 44px;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 500;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.btn:hover {
+  background: var(--bg-subtle);
+  border-color: var(--text-primary);
+  color: var(--text-primary);
+}
+
+.btn-primary {
+  background: var(--accent-crimson);
+  border-color: var(--accent-crimson);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: var(--accent-crimson-hover);
+  border-color: var(--accent-crimson-hover);
+  color: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn-primary {
+    color: #170809;
+    font-weight: 600;
+  }
+  .btn-primary:hover {
+    color: #170809;
+  }
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.btn-ghost:hover {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.badge,
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.62rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  background: var(--accent-slate-soft);
+  color: var(--accent-slate-text);
+  border: 1px solid color-mix(in oklab, var(--accent-slate) 22%, transparent);
+}
+
+.badge-crimson,
+.tag-accent {
+  background: var(--accent-crimson-soft);
+  color: var(--accent-crimson-text);
+  border-color: color-mix(in oklab, var(--accent-crimson) 24%, transparent);
+}
+
+.tag-secondary {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+}
+
+/* Site Footer */
+.site-footer {
+  border-block-start: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  padding-block: 1.5rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.site-footer-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (min-width: 52rem) {
+  .site-footer-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+  }
+}
+
+.site-footer__disclaimer {
+  max-inline-size: 56ch;
+  line-height: 1.5;
+}
+
+.site-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  flex-shrink: 0;
+}
+
+.site-footer__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  color: var(--accent-slate);
+  text-decoration: none;
+  padding-block: 0.25rem;
+}
+
+.site-footer__link:hover {
+  color: var(--accent-crimson);
+  text-decoration: underline;
+}
+
+/* Form controls */
+input,
+select,
+textarea {
+  font: inherit;
+  font-size: max(1rem, 1em);
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  min-block-size: 44px;
+  padding: 0.5rem 0.75rem;
+}
+
+@media (pointer: coarse) {
+  input,
+  select,
+  .btn {
+    min-block-size: 48px;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Forced Colors (Windows High Contrast) */
+@media (forced-colors: active) {
+  .card,
+  .btn,
+  .badge,
+  input,
+  select {
+    border: 1px solid CanvasText;
+  }
+
+  .btn-primary {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
+  :where(a:any-link, button, input, select):focus-visible {
+    outline: 3px solid Highlight;
+  }
+}

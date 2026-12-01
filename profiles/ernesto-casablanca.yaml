@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/TendTo/NewcastleProfiles/refs/heads/main/profiles/schema.json
+name: "Ernesto Casablanca"
+pronouns: "he/him"
+research_groups: Advanced Model-Based Engineering and Reasoning (AMBER)
+school: School of Computing
+cohort: 2023
+location:
+  building: Urban Sciences Building
+  floor: 6
+  room: "6.030"
+  desk: D2
+email: "e.casablanca2@newcastle.ac.uk"
+website: "https://tendto.github.io/en"
+cv: "https://tendto.github.io/en/document/ernesto_casablanca_cv.pdf"
+profile_picture: https://tendto.github.io/_astro/About.CSvhlJdC_2eoUPT.webp
+topic: "QF_LRA SMT verification using exact floating-point arithmetic"
+supervisors:
+  - "Harold Fellermann"
+  - "Jaume Bacardit"
+research_interests:
+  - "Formal verification"
+  - "Linear programming"
+  - "Cyber-physical systems"
+personal_interests:
+  - "Videogames"
+  - "Board games"
+  - "Programming"
+bio: |
+  Ernesto is a PhD student at Newcastle University, working on formal verification of cyber-physical systems using SMT solvers and exact floating-point arithmetic. 
+  He is interested in the intersection of formal methods, optimization, and real-world applications in engineering and technology.
+publications:
+  - title: "LUCID: Learning-enabled uncertainty-aware certification of stochastic dynamical systems"
+    authors: Ernesto Casablanca, Oliver Schön, Paolo Zuliani, Sadegh Soudjani
+    venue: Proceedings of the AAAI Conference on Artificial Intelligence"
+    year: 2026
+    doi: 10.1609/aaai.v40i24.39075
+orcid: 0009-0009-3741-1624
+github: TendTo
+linkedin: ernesto-casablanca-573141175
+devpost: casablancaernesto
+funding: "EPSRC"
